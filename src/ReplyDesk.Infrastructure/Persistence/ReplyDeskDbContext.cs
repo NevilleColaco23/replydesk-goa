@@ -41,6 +41,10 @@ public sealed class ReplyDeskDbContext(DbContextOptions<ReplyDeskDbContext> opti
             message.Property(m => m.Id).ValueGeneratedNever();
             message.Property(m => m.GuestName).HasMaxLength(100);
             message.Property(m => m.Text).HasMaxLength(2000);
+            message.Property(m => m.DraftText).HasMaxLength(2000);
+            message.Property(m => m.ReplyText).HasMaxLength(2000);
+            // SQL Server changes this value on every update, so two people can't both change the same version.
+            message.Property<byte[]>("Version").IsRowVersion();
             message.Property(m => m.Status).HasConversion<string>().HasMaxLength(20);
             message.HasOne<Business>().WithMany().HasForeignKey(m => m.BusinessId).OnDelete(DeleteBehavior.Restrict);
             message.HasIndex(m => new { m.BusinessId, m.ReceivedAt }).IsDescending(false, true);

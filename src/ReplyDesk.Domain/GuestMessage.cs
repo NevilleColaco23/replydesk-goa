@@ -26,6 +26,58 @@ public sealed class GuestMessage
     public string Text { get; private set; } = null!;
     public MessageStatus Status { get; private set; }
     public DateTimeOffset ReceivedAt { get; private set; }
+
+    /// <summary>The suggested reply. Kept after sending, so it can be compared with what the owner sent.</summary>
+    public string? DraftText { get; private set; }
+
+    /// <summary>The reply the owner approved.</summary>
+    public string? ReplyText { get; private set; }
+    public DateTimeOffset? RepliedAt { get; private set; }
+
+    /// <summary>Adds a draft, or replaces the current one. Returns false if a reply was already sent.</summary>
+    public bool SaveDraft(string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        if (Status == MessageStatus.Replied)
+        {
+            return false;
+        }
+
+        DraftText = text.Trim();
+        Status = MessageStatus.Drafted;
+        return true;
+    }
+
+    /// <summary>Removes a draft the owner doesn't want. Returns false if no draft is waiting.</summary>
+    public bool RejectDraft()
+    {
+        if (Status != MessageStatus.Drafted)
+        {
+            return false;
+        }
+
+        DraftText = null;
+        Status = MessageStatus.New;
+        return true;
+    }
+
+    /// <summary>
+    /// Records the reply the owner approved, with any edits. Returns false if no draft is waiting,
+    /// so a message can never be answered twice.
+    /// </summary>
+    public bool ApproveReply(string text, DateTimeOffset repliedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        if (Status != MessageStatus.Drafted)
+        {
+            return false;
+        }
+
+        ReplyText = text.Trim();
+        RepliedAt = repliedAt;
+        Status = MessageStatus.Replied;
+        return true;
+    }
 }
 
 public enum MessageStatus

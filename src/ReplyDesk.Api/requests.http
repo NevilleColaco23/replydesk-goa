@@ -14,3 +14,19 @@ Content-Type: application/json
 
 ### List new messages, newest first
 GET {{host}}/api/businesses/casa-mango/messages?status=New
+
+### Save a draft reply (paste a message id from the list above)
+@messageId = 00000000-0000-0000-0000-000000000000
+PUT {{host}}/api/businesses/casa-mango/messages/{{messageId}}/draft
+Content-Type: application/json
+
+{ "text": "Hello Priya, yes, a double room is free. Breakfast is included." }
+
+### Approve the reply, with an edit
+POST {{host}}/api/businesses/casa-mango/messages/{{messageId}}/reply
+Content-Type: application/json
+
+{ "text": "Hello Priya, yes, a double room is free. Breakfast is included. See you soon!" }
+
+### Reject the draft instead
+DELETE {{host}}/api/businesses/casa-mango/messages/{{messageId}}/draft

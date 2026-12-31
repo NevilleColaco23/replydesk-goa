@@ -33,4 +33,30 @@ public sealed class MessageService(
     public Task<GuestMessage?> FindAsync(
         string businessId, Guid messageId, CancellationToken cancellationToken) =>
         messages.FindAsync(businessId, messageId, cancellationToken);
+
+    public Task<MessageUpdate> SaveDraftAsync(
+        string businessId, Guid messageId, string text, CancellationToken cancellationToken) =>
+        UpdateAsync(businessId, messageId, message => message.SaveDraft(text), cancellationToken);
+
+    public Task<MessageUpdate> RejectDraftAsync(
+        string businessId, Guid messageId, CancellationToken cancellationToken) =>
+        UpdateAsync(businessId, messageId, message => message.RejectDraft(), cancellationToken);
+
+    public Task<MessageUpdate> ApproveReplyAsync(
+        string businessId, Guid messageId, string text, CancellationToken cancellationToken) =>
+        UpdateAsync(businessId, messageId, message => message.ApproveReply(text, clock.GetUtcNow()), cancellationToken);
+
+    private async Task<MessageUpdate> UpdateAsync(
+        string businessId, Guid messageId, Func<GuestMessage, bool> change, CancellationToken cancellationToken)
+    {
+        var message = await messages.FindForUpdateAsync(businessId, messageId, cancellationToken);
+        if (message is null)
+        {
+            return new MessageUpdate(MessageUpdateResult.NotFound);
+        }
+
+        return change(message) && await messages.TrySaveAsync(cancellationToken)
+            ? new MessageUpdate(MessageUpdateResult.Updated, message)
+            : new MessageUpdate(MessageUpdateResult.Conflict);
+    }
 }

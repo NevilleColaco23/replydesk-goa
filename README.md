@@ -6,7 +6,7 @@ This is a personal learning project. All guesthouse data in it is made up.
 
 ## Status
 
-Step 1 of 6: the API saves and lists guest messages for one demo guesthouse. There is no AI, web page or login yet, so don't put it online.
+Step 2 of 6: the API saves guest messages and draft replies, and records the reply the owner approves. There is no AI, web page or login yet, and approved replies are only stored, not sent. Don't put it online.
 
 1. **Basics:** API, SQL Server, sample guesthouse ← done
 2. Inbox: Angular guest chat and owner approval screen
@@ -56,6 +56,9 @@ dotnet test
 | `POST /api/businesses/{businessId}/messages` | Saves a guest message (`guestName`, `text`) |
 | `GET /api/businesses/{businessId}/messages` | Lists messages, newest first. Optional: `status`, `limit` |
 | `GET /api/businesses/{businessId}/messages/{messageId}` | Shows one message |
+| `PUT .../messages/{messageId}/draft` | Saves a draft reply (`text`), or replaces it |
+| `DELETE .../messages/{messageId}/draft` | Rejects the draft |
+| `POST .../messages/{messageId}/reply` | Approves a reply. `text` is the draft, with any edits by the owner |
 | `GET /health/live`, `GET /health/ready` | Health checks for Kubernetes |
 
 ## Architecture
