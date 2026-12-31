@@ -10,7 +10,7 @@ Step 1 of 6: the API saves and lists guest messages for one demo guesthouse. The
 
 1. **Basics:** API, MongoDB, sample guesthouse ← done
 2. Inbox: Angular guest chat and owner approval screen
-3. AI drafts: Azure OpenAI with Azure AI Search
+3. AI drafts: Azure OpenAI with Azure AI Search in .NET, plus a small Python (FastAPI) service that sorts messages
 4. Live demo: Terraform and Azure Container Apps
 5. Kubernetes on a local cluster
 6. Azure Kubernetes Service proof run
