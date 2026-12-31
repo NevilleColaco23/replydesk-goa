@@ -42,6 +42,12 @@ Docker must be running, because the tests start their own SQL Server.
 dotnet test
 ```
 
+## How changes are made
+
+1. Each change starts on its own branch. Much of the code is written with Claude, an AI coding tool.
+2. A bot opens a pull request, and the tests run on it.
+3. Nev reviews the code. `main` only accepts a pull request that Nev has approved and that passes the tests.
+
 ## API
 
 | Request | What it does |
