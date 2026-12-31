@@ -1,0 +1,30 @@
+# Opens a pull request for each new branch. GitHub doesn't let the author of a pull request
+# approve it, so the bot opens it and Nev can give the required approval.
+name: Open pull request
+
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  open:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open a pull request if the branch has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          open=$(gh pr list --head "$BRANCH" --state open --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "$(printf '%s\n' "$COMMIT_MESSAGE" | head -n 1)" \
+              --body "The description will be added shortly."
+          fi
