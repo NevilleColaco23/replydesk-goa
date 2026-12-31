@@ -1,25 +1,31 @@
+# For local use only: the password below is public and must never be used on a server.
 services:
-  mongo:
-    image: mongo:8.0
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: Local_dev_only_1
     ports:
-      - "127.0.0.1:27017:27017"
+      - "127.0.0.1:1433:1433"
     volumes:
-      - mongo-data:/data/db
+      - sql-data:/var/opt/mssql
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   api:
     build: .
     environment:
-      ConnectionStrings__MongoDb: mongodb://mongo:27017
+      ConnectionStrings__SqlServer: Server=sql;Database=ReplyDesk;User Id=sa;Password=Local_dev_only_1;TrustServerCertificate=True
+      Database__MigrateOnStartup: "true"
     ports:
       - "127.0.0.1:5107:8080"
     depends_on:
-      mongo:
+      sql:
         condition: service_healthy
 
 volumes:
-  mongo-data:
+  sql-data:

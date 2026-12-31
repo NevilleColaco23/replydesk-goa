@@ -1,12 +1,14 @@
-namespace ReplyDesk.Api.Businesses;
+using ReplyDesk.Domain;
+
+namespace ReplyDesk.Infrastructure.Persistence;
 
 /// <summary>A made-up guesthouse used by the demo. It is not a real business.</summary>
-public static class SampleGuesthouse
+public static class DemoData
 {
-    public const string Id = "casa-mango";
+    public const string GuesthouseId = "casa-mango";
 
-    public static Business Create() => new(
-        Id,
+    public static Business CreateGuesthouse() => new(
+        GuesthouseId,
         "Casa Mango Guesthouse (demo)",
         "Assagao",
         "INR",

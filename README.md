@@ -8,7 +8,7 @@ This is a personal learning project. All guesthouse data in it is made up.
 
 Step 1 of 6: the API saves and lists guest messages for one demo guesthouse. There is no AI, web page or login yet, so don't put it online.
 
-1. **Basics:** API, MongoDB, sample guesthouse ← done
+1. **Basics:** API, SQL Server, sample guesthouse ← done
 2. Inbox: Angular guest chat and owner approval screen
 3. AI drafts: Azure OpenAI with Azure AI Search in .NET, plus a small Python (FastAPI) service that sorts messages
 4. Live demo: Terraform and Azure Container Apps
@@ -28,7 +28,7 @@ Then open <http://localhost:5107/api/businesses/casa-mango> to see the demo gues
 To run the API from your editor instead, install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and start only the database:
 
 ```
-docker compose up -d mongo
+docker compose up -d --wait sql
 dotnet run --project src/ReplyDesk.Api
 ```
 
@@ -36,7 +36,7 @@ dotnet run --project src/ReplyDesk.Api
 
 ## Test it
 
-Docker must be running, because the tests start their own MongoDB.
+Docker must be running, because the tests start their own SQL Server.
 
 ```
 dotnet test
@@ -52,9 +52,24 @@ dotnet test
 | `GET /api/businesses/{businessId}/messages/{messageId}` | Shows one message |
 | `GET /health/live`, `GET /health/ready` | Health checks for Kubernetes |
 
-## Where things are
+## Architecture
 
-- `src/ReplyDesk.Api/Messages`: message model and endpoints
-- `src/ReplyDesk.Api/Businesses`: guesthouse, rooms, rates and the demo data
-- `src/ReplyDesk.Api/Data`: all MongoDB access
-- `tests/ReplyDesk.Api.Tests`: tests that run the real API against a real MongoDB
+The code follows Clean Architecture. Each layer only knows the ones below it in this list:
+
+1. `src/ReplyDesk.Api`: HTTP endpoints, request checks and health checks. It also connects the layers at startup.
+2. `src/ReplyDesk.Infrastructure`: SQL Server access with Entity Framework Core, migrations and the demo data
+3. `src/ReplyDesk.Application`: what the app can do, and the interfaces it needs from Infrastructure
+4. `src/ReplyDesk.Domain`: the guesthouse, rooms, rates and messages, with no dependencies
+
+`tests/ReplyDesk.Api.Tests` runs the real API against a real SQL Server.
+
+## Change the database
+
+After changing a class that is stored in the database, create a migration:
+
+```
+dotnet tool restore
+dotnet ef migrations add NameOfTheChange -p src/ReplyDesk.Infrastructure -s src/ReplyDesk.Api -o Persistence/Migrations
+```
+
+The API applies migrations when it starts on your computer. That is off by default elsewhere (`Database:MigrateOnStartup`).
