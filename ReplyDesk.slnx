@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ReplyDesk.Api/ReplyDesk.Api.csproj" />
+    <Project Path="src/ReplyDesk.Application/ReplyDesk.Application.csproj" />
+    <Project Path="src/ReplyDesk.Domain/ReplyDesk.Domain.csproj" />
+    <Project Path="src/ReplyDesk.Infrastructure/ReplyDesk.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ReplyDesk.Api.Tests/ReplyDesk.Api.Tests.csproj" />

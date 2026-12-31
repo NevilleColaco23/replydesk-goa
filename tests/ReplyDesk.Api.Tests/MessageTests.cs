@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using MongoDB.Driver;
 using Microsoft.Extensions.DependencyInjection;
-using ReplyDesk.Api.Businesses;
+using ReplyDesk.Domain;
+using ReplyDesk.Infrastructure.Persistence;
 
 namespace ReplyDesk.Api.Tests;
 
@@ -61,9 +61,13 @@ public sealed class MessageTests(ApiFixture api) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Message_is_not_visible_through_another_business()
     {
-        var database = api.Services.GetRequiredService<IMongoDatabase>();
-        await database.GetCollection<Business>("businesses").InsertOneAsync(
-            SampleGuesthouse.Create() with { Id = "other-house" });
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ReplyDeskDbContext>();
+            db.Businesses.Add(new Business("other-house", "Other house", "Panjim", "INR", []));
+            await db.SaveChangesAsync();
+        }
+
         var created = await SendAsync("Priya", "Private question");
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
 
@@ -78,8 +82,10 @@ public sealed class MessageTests(ApiFixture api) : IClassFixture<ApiFixture>
         var business = await _client.GetFromJsonAsync<JsonElement>("/api/businesses/casa-mango");
 
         Assert.Equal("INR", business.GetProperty("currency").GetString());
-        var peak = business.GetProperty("rooms")[0].GetProperty("rates")[1];
-        Assert.Equal("Peak", peak.GetProperty("season").GetString());
+        var room = business.GetProperty("rooms").EnumerateArray()
+            .Single(r => r.GetProperty("code").GetString() == "double");
+        var peak = room.GetProperty("rates").EnumerateArray()
+            .Single(r => r.GetProperty("season").GetString() == "Peak");
         Assert.Equal(5200m, peak.GetProperty("pricePerNight").GetDecimal());
     }
 
