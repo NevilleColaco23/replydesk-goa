@@ -1,0 +1,16 @@
+@host = http://localhost:5107
+
+### The demo guesthouse and its rates
+GET {{host}}/api/businesses/casa-mango
+
+### Send a guest message
+POST {{host}}/api/businesses/casa-mango/messages
+Content-Type: application/json
+
+{
+  "guestName": "Priya",
+  "text": "Hi, is a double room free 12 to 15 February? Is breakfast included?"
+}
+
+### List new messages, newest first
+GET {{host}}/api/businesses/casa-mango/messages?status=New
