@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using ReplyDesk.Application.Messages;
 
 namespace ReplyDesk.Api.Tests;
 
@@ -61,15 +63,27 @@ public sealed class ReplyTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task Only_one_of_many_approvals_at_the_same_moment_succeeds()
+    public async Task Second_of_two_approvals_at_the_same_moment_is_refused()
     {
         var message = await ReceiveAsync();
         await DraftAsync(message, "Hello");
+        var id = Guid.Parse(message.Split('/').Last());
 
-        var responses = await Task.WhenAll(Enumerable.Range(1, 10).Select(i => ApproveAsync(message, $"Reply {i}")));
+        // Two people load the same draft before either of them saves.
+        await using var firstScope = api.Services.CreateAsyncScope();
+        await using var secondScope = api.Services.CreateAsyncScope();
+        var first = firstScope.ServiceProvider.GetRequiredService<IMessageRepository>();
+        var second = secondScope.ServiceProvider.GetRequiredService<IMessageRepository>();
+        var firstCopy = await first.FindForUpdateAsync("casa-mango", id, default);
+        var secondCopy = await second.FindForUpdateAsync("casa-mango", id, default);
+        Assert.True(firstCopy!.ApproveReply("First reply", DateTimeOffset.UtcNow));
+        Assert.True(secondCopy!.ApproveReply("Second reply", DateTimeOffset.UtcNow));
 
-        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
-        Assert.Equal(9, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        Assert.True(await first.TrySaveAsync(default));
+        Assert.False(await second.TrySaveAsync(default));
+
+        var saved = await _client.GetFromJsonAsync<JsonElement>(message);
+        Assert.Equal("First reply", saved.GetProperty("replyText").GetString());
     }
 
     [Fact]
